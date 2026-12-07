@@ -381,6 +381,10 @@
     });
   }
 
+  var sigil = document.getElementById('sigil');
+  var sigilLines = sigil ? Array.prototype.slice.call(sigil.querySelectorAll('.draw')) : [];
+  var sigilPercent = document.getElementById('sigil-percent');
+
   var programSection = document.getElementById('program');
   var programRail = document.getElementById('program-rail');
   var programTrack = document.getElementById('program-track');
@@ -473,6 +477,20 @@
       });
     }
 
+    // схема канала прорисовывается линиями по мере прокрутки
+    if (sigil && sigilLines.length) {
+      var srect = sigil.getBoundingClientRect();
+      var sp = Math.max(0, Math.min(1, (vh * 0.9 - srect.top) / (srect.height * 1.15 + vh * 0.55)));
+      sigil.style.setProperty('--draw', sp.toFixed(3));
+      sigil.style.setProperty('--drift', ((0.5 - sp) * 48).toFixed(1) + 'px');
+      var spread = 0.6;
+      sigilLines.forEach(function (line, i) {
+        var local = sp * (1 + spread) - (i / sigilLines.length) * spread;
+        line.style.strokeDashoffset = (1 - Math.max(0, Math.min(1, local))).toFixed(3);
+      });
+      if (sigilPercent) sigilPercent.textContent = Math.round(sp * 100) + '%';
+    }
+
     // лента недель едет вбок, пока секция программы приколота к экрану
     if (programActive && programSection && programTravel > 0) {
       var prect = programSection.getBoundingClientRect();
@@ -482,10 +500,11 @@
     }
 
     // гравюры проявляются маской снизу вверх
-    Array.prototype.forEach.call(paperCards, function (card) {
+    Array.prototype.forEach.call(paperCards, function (card, i) {
       var r = card.getBoundingClientRect();
-      var u = (r.top - vh * 0.15) / (r.height + vh * 0.25);
-      card.style.setProperty('--u', Math.max(0, Math.min(1, u)).toFixed(3));
+      var u = Math.max(0, Math.min(1, (r.top - vh * 0.15) / (r.height + vh * 0.25)));
+      card.style.setProperty('--u', u.toFixed(3));
+      card.style.setProperty('--tilt', ((u - 0.5) * (i % 2 ? -2.6 : 2.6)).toFixed(2) + 'deg');
     });
 
     // диск в герое медленно поворачивается

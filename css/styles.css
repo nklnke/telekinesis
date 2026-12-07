@@ -355,7 +355,7 @@ a { color: inherit; }
   --rot: -1.2deg;
   margin: 0; padding: 18px 18px 16px; background: var(--paper); color: var(--paper-ink);
   border-radius: 5px; box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45);
-  transform: rotate(var(--rot)) translate3d(0, var(--py, 0px), 0);
+  transform: rotate(calc(var(--rot) + var(--tilt, 0deg))) translate3d(0, var(--py, 0px), 0);
 }
 .paper-figure:nth-child(2) { --rot: 0.9deg; }
 .paper-figure:nth-child(3) { --rot: -0.6deg; }
@@ -695,6 +695,40 @@ a { color: inherit; }
 /* диск в герое поворачивается от прокрутки */
 .disc { rotate: calc(var(--spin, 0) * 1deg); }
 
+/* ============ схема канала: линии рисуются по мере прокрутки ============ */
+.sigil { overflow: hidden; }
+.sigil-inner {
+  display: grid; grid-template-columns: 0.92fr 1.08fr;
+  align-items: center; gap: clamp(28px, 5vw, 64px);
+}
+.sigil-copy h2 { margin-bottom: 0.4em; }
+.sigil-meter {
+  margin: 24px 0 0; font-size: 0.72rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--muted);
+}
+.sigil-meter span {
+  font-family: var(--display); font-size: 1.35rem; letter-spacing: 0.04em;
+  color: var(--gold); margin-right: 2px;
+}
+.sigil-art { position: relative; display: grid; place-items: center; translate: 0 var(--drift, 0px); }
+.sigil-art::before {
+  content: ""; position: absolute; inset: 10%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(124, 77, 255, 0.28), transparent 68%);
+  filter: blur(20px); opacity: calc(0.2 + var(--draw, 1) * 0.8);
+}
+.sigil-svg {
+  width: min(100%, 520px); height: auto; overflow: visible;
+  rotate: calc(-8deg + var(--draw, 1) * 16deg);
+  scale: calc(0.95 + var(--draw, 1) * 0.05);
+  filter: drop-shadow(0 0 calc(var(--draw, 1) * 18px) rgba(167, 139, 250, 0.35));
+}
+.sigil-svg .draw { fill: none; stroke-dasharray: 1; stroke-dashoffset: 0; stroke-linecap: round; }
+.sigil-svg .ring { stroke: rgba(167, 139, 250, 0.64); stroke-width: 1.1; }
+.sigil-svg .ring-outer { stroke: rgba(230, 197, 131, 0.46); }
+.sigil-svg .ray { stroke: rgba(230, 197, 131, 0.42); stroke-width: 1; }
+.sigil-svg .star { stroke: rgba(111, 231, 223, 0.72); stroke-width: 1.4; }
+.sigil-svg .core { stroke: rgba(230, 197, 131, 0.85); stroke-width: 1.6; }
+
 @media (prefers-reduced-motion: reduce) {
   .manifesto-text .w { opacity: 1; }
   .paper-figure img, .paper-card img { clip-path: none; }
@@ -707,6 +741,8 @@ a { color: inherit; }
   }
   .module-card { width: auto; min-height: 0; }
   .plan { position: static; }
+  .sigil-svg { rotate: none; scale: none; filter: none; }
+  .sigil-art::before { opacity: 0.5; }
   .disc { rotate: none; }
 }
 
@@ -721,6 +757,9 @@ a { color: inherit; }
   .split { grid-template-columns: 1fr; }
   .countdown { grid-template-columns: 1fr; }
   .zener { grid-template-columns: 1fr; }
+  .sigil-inner { grid-template-columns: 1fr; }
+  .sigil-art { order: -1; }
+  .sigil-svg { width: min(84vw, 420px); }
   .signup { grid-template-columns: 1fr; }
   .footer-inner { grid-template-columns: 1fr; }
   .footer-nav { justify-content: flex-start; }
