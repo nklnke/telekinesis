@@ -2,6 +2,30 @@
 (function () {
   'use strict';
 
+  /* ---------- номер потока: один источник правды ---------- */
+  var WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+  var STREAM_BASE = new Date('2026-12-20T23:59:59+03:00').getTime();
+  var ROMAN = [[50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+
+  function toRoman(value) {
+    var out = '';
+    ROMAN.forEach(function (pair) {
+      while (value >= pair[0]) {
+        out += pair[1];
+        value -= pair[0];
+      }
+    });
+    return out;
+  }
+
+  function streamLabel() {
+    return toRoman(13 + Math.max(0, Math.floor((Date.now() - STREAM_BASE) / WEEK_MS)));
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-stream]'), function (el) {
+    el.textContent = streamLabel();
+  });
+
   /* ---------- мобильное меню ---------- */
   var toggle = document.getElementById('nav-toggle');
   var nav = document.getElementById('nav');
@@ -80,9 +104,12 @@
     var restartBtn = document.getElementById('z-restart');
     var roundOut = document.getElementById('z-round');
     var scoreOut = document.getElementById('z-score');
+    var streakOut = document.getElementById('z-streak');
     var symbolButtons = Array.prototype.slice.call(game.querySelectorAll('.sym'));
 
     var round, score, answer, locked, finished;
+    var streak = 0;
+    var bestStreak = 0;
 
     function setMessage(text, mood) {
       msg.textContent = text;
@@ -113,8 +140,11 @@
     function restart() {
       round = 1;
       score = 0;
+      streak = 0;
+      bestStreak = 0;
       finished = false;
       scoreOut.textContent = '0';
+      if (streakOut) streakOut.textContent = '0';
       restartBtn.hidden = true;
       nextBtn.hidden = true;
       startRound();
@@ -125,8 +155,15 @@
       locked = true;
 
       var correct = index === answer;
-      if (correct) score += 1;
+      if (correct) {
+        score += 1;
+        streak += 1;
+        bestStreak = Math.max(bestStreak, streak);
+      } else {
+        streak = 0;
+      }
       scoreOut.textContent = String(score);
+      if (streakOut) streakOut.textContent = String(streak);
 
       symbolButtons.forEach(function (btn) {
         btn.disabled = true;
@@ -143,8 +180,11 @@
 
       setMessage(
         correct
-          ? 'Верно: ' + NAMES[answer] + '. Канал открыт, статистика довольна.'
-          : 'Была карта «' + NAMES[answer] + '». Не страшно — телепаты тоже иногда ошибаются (по нашим данным).',
+          ? (streak > 1
+            ? 'Верно: ' + NAMES[answer] + '. Серия — ' + streak + ' подряд, канал разогревается.'
+            : 'Верно: ' + NAMES[answer] + '. Канал открыт, статистика довольна.')
+          : 'Была карта «' + NAMES[answer] + '». Не страшно — телепаты тоже иногда ошибаются (по нашим данным).' +
+            (bestStreak >= 3 ? ' Серия прервана на ' + bestStreak + '.' : ''),
         correct ? 'is-good' : 'is-bad'
       );
 
@@ -163,6 +203,9 @@
       else if (score <= 5) verdict = 'Выше среднего. Второй модуль можно считать пройденным мысленно.';
       else if (score <= 7) verdict = 'Серьёзный результат. Мы хотели бы познакомиться с вами — мысленно уже познакомились.';
       else verdict = 'Скорее всего, вы подглядывали. Но нам такие и нужны: скидка 10% и должность куратора.';
+
+      if (bestStreak >= 4) verdict += ' Лучшая серия — ' + bestStreak + ' подряд: статистика просит вас остановиться.';
+      else if (bestStreak === 3) verdict += ' Три подряд — уже не совпадение, а заявка на второй модуль.';
 
       setMessage('Итог: ' + score + ' из ' + TOTAL + '. ' + verdict, score >= 4 ? 'is-good' : '');
       nextBtn.hidden = true;
@@ -223,16 +266,74 @@
     var status = document.getElementById('form-status');
     var nameInput = document.getElementById('f-name');
     var emailInput = document.getElementById('f-email');
+    var skillInput = document.getElementById('f-skill');
     var consent = document.getElementById('f-consent');
+    var STORE_KEY = 'ihs-application';
 
     var markInvalid = function (input, invalid) {
       input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
     };
 
+    var readSaved = function () {
+      try {
+        var raw = window.localStorage.getItem(STORE_KEY);
+        var data = raw ? JSON.parse(raw) : null;
+        return data && data.name && data.email ? data : null;
+      } catch (err) {
+        return null;
+      }
+    };
+
+    var writeSaved = function (data) {
+      try {
+        window.localStorage.setItem(STORE_KEY, JSON.stringify(data));
+      } catch (err) { /* приватный режим: заявка живёт только до перезагрузки */ }
+    };
+
+    var shortDate = function (iso) {
+      var date = new Date(iso);
+      return isNaN(date.getTime()) ? '' : date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+    };
+
+    var saved = readSaved();
+    var cancelBtn = document.getElementById('form-cancel');
+
+    if (saved) {
+      nameInput.value = saved.name;
+      emailInput.value = saved.email;
+      if (saved.skill) skillInput.value = saved.skill;
+      consent.checked = true;
+      status.style.color = 'var(--gold)';
+      status.textContent = saved.name.split(' ')[0] + ', место в ' + streamLabel() + ' потоке забронировано ' +
+        shortDate(saved.at) + '. Форма уже заполнена — можно обновить заявку.';
+      if (cancelBtn) cancelBtn.hidden = false;
+    }
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', function () {
+        saved = null;
+        try { window.localStorage.removeItem(STORE_KEY); } catch (err) { /* хранилище недоступно */ }
+        form.reset();
+        consent.checked = false;
+        [nameInput, emailInput].forEach(function (input) { markInvalid(input, false); });
+        status.style.color = 'var(--muted)';
+        status.textContent = 'Заявка отменена. Место в потоке снова свободно — но Вселенная всё видела.';
+        cancelBtn.hidden = true;
+      });
+    }
+
+    [nameInput, emailInput].forEach(function (input) {
+      input.addEventListener('input', function () {
+        if (input.getAttribute('aria-invalid') === 'true') markInvalid(input, false);
+      });
+    });
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var nameOk = nameInput.value.trim().length >= 2;
-      var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailInput.value.trim());
+      var name = nameInput.value.trim();
+      var email = emailInput.value.trim();
+      var nameOk = name.length >= 2;
+      var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
       var consentOk = consent.checked;
 
       markInvalid(nameInput, !nameOk);
@@ -248,10 +349,15 @@
         return;
       }
 
+      saved = { name: name, email: email, skill: skillInput.value, at: new Date().toISOString() };
+      writeSaved(saved);
+      if (cancelBtn) cancelBtn.hidden = false;
+
       status.style.color = 'var(--cyan)';
-      status.textContent = 'Заявка ушла в астрал. ' + nameInput.value.trim().split(' ')[0] +
-        ', следите за почтой — мысленно мы уже на связи.';
+      status.textContent = 'Заявка ушла в астрал. ' + name.split(' ')[0] +
+        ', следите за почтой — мысленно мы уже на связи. Заявка сохранена в этом браузере.';
       form.reset();
+      consent.checked = false;
       [nameInput, emailInput].forEach(function (input) { markInvalid(input, false); });
     });
   }
@@ -275,7 +381,40 @@
     });
   }
 
-  var modulesList = document.querySelector('.modules');
+  var programSection = document.getElementById('program');
+  var programRail = document.getElementById('program-rail');
+  var programTrack = document.getElementById('program-track');
+  var programBar = document.getElementById('program-bar');
+  var programActive = false;
+  var programTravel = 0;
+
+  function layoutProgram() {
+    if (!programSection || !programRail || !programTrack) return;
+    programActive = window.matchMedia('(min-width: 981px)').matches && !reduceMotion;
+    if (!programActive) {
+      programSection.style.height = '';
+      programTrack.style.removeProperty('--x');
+      if (programBar) programBar.style.width = '';
+      programTravel = 0;
+      return;
+    }
+    programTravel = Math.max(0, Math.ceil(programTrack.scrollWidth - programRail.clientWidth));
+    programSection.style.height = (window.innerHeight + programTravel) + 'px';
+  }
+
+  // с клавиатуры ленту можно листать стрелками
+  if (programRail && programTrack) {
+    programRail.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      var card = programTrack.querySelector('.module-card');
+      var step = card ? card.offsetWidth + 16 : 320;
+      var dir = e.key === 'ArrowRight' ? 1 : -1;
+      if (programActive) window.scrollBy({ top: dir * step, behavior: 'smooth' });
+      else programRail.scrollBy({ left: dir * step, behavior: 'smooth' });
+    });
+  }
+
   var paperCards = document.querySelectorAll('.paper-figure, .paper-card');
   var heroDisc = document.querySelector('.disc');
 
@@ -334,11 +473,12 @@
       });
     }
 
-    // линия программы растёт вместе со скроллом
-    if (modulesList) {
-      var lrect = modulesList.getBoundingClientRect();
-      var lp = (vh * 0.8 - lrect.top) / (lrect.height + vh * 0.15);
-      modulesList.style.setProperty('--line', Math.max(0, Math.min(1, lp)).toFixed(3));
+    // лента недель едет вбок, пока секция программы приколота к экрану
+    if (programActive && programSection && programTravel > 0) {
+      var prect = programSection.getBoundingClientRect();
+      var pp = Math.max(0, Math.min(1, -prect.top / programTravel));
+      programTrack.style.setProperty('--x', (-pp * programTravel).toFixed(1) + 'px');
+      if (programBar) programBar.style.width = (pp * 100).toFixed(2) + '%';
     }
 
     // гравюры проявляются маской снизу вверх
@@ -363,10 +503,14 @@
   }
 
   measureParallax();
+  layoutProgram();
   paintScroll();
   window.addEventListener('scroll', queuePaint, { passive: true });
-  window.addEventListener('resize', function () { measureParallax(); queuePaint(); });
-  window.addEventListener('load', function () { measureParallax(); queuePaint(); });
+  window.addEventListener('resize', function () { measureParallax(); layoutProgram(); queuePaint(); });
+  window.addEventListener('load', function () { measureParallax(); layoutProgram(); queuePaint(); });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { layoutProgram(); queuePaint(); });
+  }
 
   /* ---------- счётчики в герое ---------- */
   function runCounter(el) {
@@ -409,10 +553,9 @@
   /* ---------- счётчик до конца набора ---------- */
   var timer = document.getElementById('countdown-timer');
   if (timer) {
-    var WEEK = 7 * 24 * 60 * 60 * 1000;
     var deadline = new Date(timer.dataset.deadline).getTime();
     // пародийный дедлайн: если дата прошла, переносим её на ту же неделю вперёд
-    while (deadline < Date.now()) deadline += WEEK;
+    while (deadline < Date.now()) deadline += WEEK_MS;
 
     var cdDays = document.getElementById('cd-days');
     var cdHours = document.getElementById('cd-hours');
