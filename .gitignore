@@ -1,0 +1,13 @@
+# локальные превью и скриншоты
+.preview/
+
+# результат сборки для GitHub Actions
+_site/
+
+# python
+__pycache__/
+*.pyc
+
+# мусор ОС
+.DS_Store
+Thumbs.db

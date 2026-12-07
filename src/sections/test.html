@@ -1,0 +1,49 @@
+<!-- ZENER TEST -->
+  <section class="section" id="test">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Практика</p>
+        <h2>Тест с картами Зенера</h2>
+        <p class="lead">Пять символов, десять карт, ноль подсказок. Средний результат человека — 2 из 10: именно столько получается при полном отсутствии телепатии.</p>
+      </div>
+
+      <div class="zener reveal reveal-zoom" id="zener">
+        <div class="zener-board">
+          <div class="zener-top">
+            <span>Карта <b id="z-round">1</b>&nbsp;/&nbsp;10</span>
+            <span>Угадано <b id="z-score">0</b></span>
+          </div>
+
+          <div class="zener-stage">
+            <div class="zcard zcard-back" id="z-back" aria-hidden="true"><span>?</span></div>
+            <div class="zcard zcard-front" id="z-front" hidden>
+              <img id="z-front-img" src="assets/zener-1.png" alt="" width="500" height="500">
+            </div>
+          </div>
+
+          <p class="zener-msg" id="z-msg" aria-live="polite">Сконцентрируйтесь. Какая карта лежит рубашкой вверх?</p>
+          <div class="zener-actions">
+            <button class="btn btn-primary" id="z-next" hidden>Следующая карта →</button>
+            <button class="btn btn-ghost" id="z-restart" hidden>Пройти заново</button>
+          </div>
+        </div>
+
+        <div class="zener-controls">
+          <p class="eyebrow">Ваш выбор</p>
+          <div class="symbols" id="z-symbols">
+            <button class="sym" data-sym="0" aria-label="Круг"><img src="assets/zener-1.png" alt="" width="500" height="500"></button>
+            <button class="sym" data-sym="1" aria-label="Крест"><img src="assets/zener-2.png" alt="" width="500" height="500"></button>
+            <button class="sym" data-sym="2" aria-label="Волны"><img src="assets/zener-3.png" alt="" width="500" height="500"></button>
+            <button class="sym" data-sym="3" aria-label="Квадрат"><img src="assets/zener-4.png" alt="" width="500" height="500"></button>
+            <button class="sym" data-sym="4" aria-label="Звезда"><img src="assets/zener-5.png" alt="" width="500" height="500"></button>
+          </div>
+          <figure class="paper-mini">
+            <img src="assets/zener-strip.png" alt="Полный набор карт Зенера: круг, крест, волны, квадрат, звезда" width="1200" height="413" loading="lazy">
+            <figcaption>Стандартная колода. Обычно используется для проверки телепатии, а у нас — для развлечения на переменах.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  

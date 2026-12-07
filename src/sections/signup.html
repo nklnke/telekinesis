@@ -1,0 +1,43 @@
+<!-- SIGNUP -->
+  <section class="section" id="signup">
+    <div class="wrap">
+      <div class="signup reveal">
+        <div class="signup-copy">
+          <p class="eyebrow">Запись в поток</p>
+          <h2>Готовы выйти за&nbsp;пределы?</h2>
+          <p class="lead">Оставьте контакты — куратор свяжется с вами обычным способом. Мысленно мы уже начали.</p>
+          <img class="hands" src="assets/hands.jpg" alt="Руки, удерживающие алхимическую печать" width="450" height="412" loading="lazy">
+          <p class="fineprint">Заявка ни к чему не обязывает, кроме лёгкого ощущения, что кто-то стоит за спиной.</p>
+        </div>
+
+        <form class="form" id="signup-form" novalidate>
+          <div class="field">
+            <label for="f-name">Как вас зовут</label>
+            <input id="f-name" name="name" type="text" placeholder="Имя и фамилия" autocomplete="name" required>
+          </div>
+          <div class="field">
+            <label for="f-email">E-mail</label>
+            <input id="f-email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required>
+          </div>
+          <div class="field">
+            <label for="f-skill">Что хотите освоить</label>
+            <select id="f-skill" name="skill">
+              <option>Телепатия</option>
+              <option>Телекинез</option>
+              <option>Ясновидение</option>
+              <option>Предвидение</option>
+              <option>Аура защиты</option>
+              <option>Призрачный опыт</option>
+              <option>Всё сразу, я не боюсь</option>
+            </select>
+          </div>
+          <label class="check check-consent">
+            <input type="checkbox" id="f-consent" required>
+            Согласен получать письма из астрала и на почту
+          </label>
+          <button class="btn btn-primary btn-wide" type="submit">Отправить заявку</button>
+          <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </section>
