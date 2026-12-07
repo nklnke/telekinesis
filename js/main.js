@@ -420,6 +420,7 @@
   }
 
   var paperCards = document.querySelectorAll('.paper-figure, .paper-card');
+  var reviewCards = document.querySelectorAll('.review');
   var heroDisc = document.querySelector('.disc');
 
   // каскад: карточки в группе появляются по очереди, а не разом
@@ -505,6 +506,17 @@
       var u = Math.max(0, Math.min(1, (r.top - vh * 0.15) / (r.height + vh * 0.25)));
       card.style.setProperty('--u', u.toFixed(3));
       card.style.setProperty('--tilt', ((u - 0.5) * (i % 2 ? -2.6 : 2.6)).toFixed(2) + 'deg');
+    });
+
+    // отзывы плывут волной: у соседних карточек разная амплитуда и подсветка к центру кадра
+    Array.prototype.forEach.call(reviewCards, function (card, i) {
+      var r = card.getBoundingClientRect();
+      var rel = (r.top + r.height / 2 - vh / 2) / vh;
+      // в одну колонку карточки стоят вплотную — двигать их нельзя, зазоры «гуляют»;
+      // там остаётся только подсветка к центру кадра
+      var amp = window.innerWidth < 720 ? 0 : (i % 2 ? -26 : 34);
+      card.style.setProperty('--rl-drift', (rel * amp).toFixed(1) + 'px');
+      card.style.setProperty('--rl-near', Math.max(0, Math.min(1, 1 - Math.abs(rel) * 1.5)).toFixed(3));
     });
 
     // диск в герое медленно поворачивается
